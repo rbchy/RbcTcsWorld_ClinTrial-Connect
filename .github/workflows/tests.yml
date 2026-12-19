@@ -51,6 +51,15 @@ jobs:
             target/surefire-reports/
             target/allure-results/
           if-no-files-found: ignore
+      - name: Keep the JUnit reports for the portfolio count
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-build-${{ strategy.job-index }}
+          path: |
+            **/target/surefire-reports/*.xml
+            **/target/failsafe-reports/*.xml
+          if-no-files-found: ignore
 
   load-plan:
     name: JMeter plan is well-formed
@@ -62,3 +71,11 @@ jobs:
           sudo apt-get install -y -qq libxml2-utils >/dev/null
           xmllint --noout perf/clintrial-load-test.jmx
           echo "Thread groups:"; grep -o 'testname="[^"]*([0-9]* users)"' perf/clintrial-load-test.jmx
+
+  # Counts the tests above from their JUnit reports and publishes portfolio-stats.json, which keeps the
+  # portfolio (rbchy.github.io/rbchy, the resume, github.com/rbchy) up to date. Never turns CI red.
+  portfolio-stats:
+    needs: [build]
+    permissions:
+      contents: write
+    uses: rbchy/rbchy/.github/workflows/portfolio-stats.yml@main
